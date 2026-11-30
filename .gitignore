@@ -1,0 +1,11 @@
+﻿# Secretos locales (NUNCA subir)
+.env
+# Node / Angular
+node_modules/
+dist/
+.angular/
+# Sistema y editor
+.DS_Store
+Thumbs.db
+.vscode/
+*.log
