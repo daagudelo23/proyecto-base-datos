@@ -478,8 +478,10 @@ CREATE TABLE tramo_ruta (
     CONSTRAINT pk_tramo_ruta PRIMARY KEY (id_ruta, nro_tramo),
     CONSTRAINT fk_tramo_ruta FOREIGN KEY (id_ruta) REFERENCES ruta (id_ruta),
     CONSTRAINT fk_tramo_via  FOREIGN KEY (id_via)  REFERENCES via (id_via),
-    CONSTRAINT fk_tramo_inicio FOREIGN KEY (id_ruta, orden_inicio) REFERENCES item_itinerario (id_ruta, nro_orden),
-    CONSTRAINT fk_tramo_fin    FOREIGN KEY (id_ruta, orden_fin)    REFERENCES item_itinerario (id_ruta, nro_orden),
+    CONSTRAINT fk_tramo_inicio FOREIGN KEY (id_ruta, orden_inicio) REFERENCES item_itinerario (id_ruta, nro_orden)
+        ON UPDATE CASCADE,                                                   -- permite recompactar el orden (RF-10)
+    CONSTRAINT fk_tramo_fin    FOREIGN KEY (id_ruta, orden_fin)    REFERENCES item_itinerario (id_ruta, nro_orden)
+        ON UPDATE CASCADE,
     CONSTRAINT ck_tramo_nro CHECK (nro_tramo >= 1)
 );
 
