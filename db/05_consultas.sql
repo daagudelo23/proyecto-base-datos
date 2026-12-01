@@ -190,7 +190,7 @@ BEGIN
                 WHEN c.fecha_hora_programada::DATE < CURRENT_DATE THEN 'Su fecha programada ya pasó'
                 ELSE 'Válida' END,
            c.fecha_hora_programada, c.tipo_objeto,
-           COALESCE(h.nombre, s.tipologia || ' ' || s.codigo)
+           COALESCE(h.nombre, s.tipologia || ' ' || s.codigo)::TEXT
       FROM credencial c
       LEFT JOIN hito h     ON h.id_hito = c.id_hito
       LEFT JOIN servicio s ON s.id_servicio = c.id_servicio
