@@ -43,6 +43,17 @@ adicionales salvo los listados arriba.
 5. **Horarios como `TIME`** (`hora_apertura`, `hora_cierre`) en lugar de texto, para poder validar el canje (D.6).
 6. **Contraseñas:** `usuario.clave_hash` guarda un hash, nunca texto plano.
 7. **Atributos multivaluados** del guía (`idiomas`, `especialidades`) en tablas aparte.
+8. **`hito.fecha_estado_operativo`**: desde cuándo está el hito en su estado actual (lo mantiene un trigger);
+   necesario para el REP-02 ("días en estado actual").
+9. **`servicio_ruta.cerca_de_orden`**: elemento del itinerario junto al cual está el servicio; permite calcular
+   el tiempo de llegada desde el inicio de la ruta (PN-03).
+10. **Reportes y consultas como funciones** (`db/05_consultas.sql`): cada REP-01 a REP-08 y cada pregunta de
+    negocio PN-01 a PN-13 tiene su función o vista, con los parámetros definidos en la Entrega 1.
+
+## Respuestas de la profesora (30/11/2026)
+
+- Se puede usar **PL/pgSQL** (equivalente de PL/SQL en PostgreSQL).
+- **No es obligatorio** entregar el ER modificado; las correcciones se documentan aquí.
 
 ## Pendiente (script 02: triggers y funciones)
 

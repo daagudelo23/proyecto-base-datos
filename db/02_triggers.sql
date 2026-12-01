@@ -478,6 +478,17 @@ CREATE TRIGGER trg_categoria_renombrar BEFORE UPDATE OF nombre ON categoria
     FOR EACH ROW WHEN (OLD.nombre IS DISTINCT FROM NEW.nombre)
     EXECUTE FUNCTION fn_categoria_renombrar();
 
+-- REP-02: al cambiar el estado operativo de un hito se registra desde cuando rige.
+-- (Autor: Daniel Agudelo)
+CREATE OR REPLACE FUNCTION fn_hito_fecha_estado() RETURNS TRIGGER LANGUAGE plpgsql AS $$
+BEGIN
+    NEW.fecha_estado_operativo := CURRENT_DATE;
+    RETURN NEW;
+END $$;
+CREATE TRIGGER trg_hito_fecha_estado BEFORE UPDATE OF estado_operativo ON hito
+    FOR EACH ROW WHEN (OLD.estado_operativo IS DISTINCT FROM NEW.estado_operativo)
+    EXECUTE FUNCTION fn_hito_fecha_estado();
+
 -- ---------------------------------------------------------------------
 -- 5. PROCEDIMIENTOS Y FUNCIONES DE NEGOCIO (CRUD con baja logica)
 -- ---------------------------------------------------------------------
@@ -552,6 +563,7 @@ LANGUAGE plpgsql AS $$
 BEGIN
     UPDATE tramo_ruta SET orden_inicio = NULL WHERE id_ruta = p_id_ruta AND orden_inicio = p_orden;
     UPDATE tramo_ruta SET orden_fin    = NULL WHERE id_ruta = p_id_ruta AND orden_fin    = p_orden;
+    UPDATE servicio_ruta SET cerca_de_orden = NULL WHERE id_ruta = p_id_ruta AND cerca_de_orden = p_orden;
     DELETE FROM item_itinerario WHERE id_ruta = p_id_ruta AND nro_orden = p_orden;
     IF NOT FOUND THEN
         RAISE EXCEPTION 'La ruta % no tiene un elemento en la posicion %', p_id_ruta, p_orden;

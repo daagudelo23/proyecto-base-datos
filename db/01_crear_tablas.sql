@@ -121,6 +121,7 @@ CREATE TABLE hito (
     id_ubicacion       INTEGER      NOT NULL,
     estado_operativo   VARCHAR(30)  NOT NULL DEFAULT 'disponible',
     libre_acceso       BOOLEAN      NOT NULL DEFAULT FALSE,
+    fecha_estado_operativo DATE     NOT NULL DEFAULT CURRENT_DATE,   -- desde cuando esta en ese estado (REP-02)
     hora_apertura      TIME,
     hora_cierre        TIME,
     CONSTRAINT pk_hito PRIMARY KEY (id_hito),
@@ -503,12 +504,17 @@ CREATE TABLE servicio (
 );
 
 -- Servicio_ruta: pasa de entidad a RELACION Servicio-Ruta (profesora, Modulo 3).
+-- cerca_de_orden: elemento del itinerario junto al cual esta el servicio; permite calcular
+-- el tiempo estimado de llegada desde el inicio de la ruta (PN-03).
 CREATE TABLE servicio_ruta (
-    id_servicio  INTEGER NOT NULL,
-    id_ruta      INTEGER NOT NULL,
+    id_servicio     INTEGER NOT NULL,
+    id_ruta         INTEGER NOT NULL,
+    cerca_de_orden  INTEGER,
     CONSTRAINT pk_servicio_ruta PRIMARY KEY (id_servicio, id_ruta),
     CONSTRAINT fk_sr_servicio FOREIGN KEY (id_servicio) REFERENCES servicio (id_servicio),
-    CONSTRAINT fk_sr_ruta     FOREIGN KEY (id_ruta)     REFERENCES ruta (id_ruta)             -- RR-28
+    CONSTRAINT fk_sr_ruta     FOREIGN KEY (id_ruta)     REFERENCES ruta (id_ruta),            -- RR-28
+    CONSTRAINT fk_sr_orden    FOREIGN KEY (id_ruta, cerca_de_orden)
+        REFERENCES item_itinerario (id_ruta, nro_orden) ON UPDATE CASCADE
 );
 
 -- Experiencia promocional (Autor: Daniel Agudelo)
