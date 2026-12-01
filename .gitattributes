@@ -1,2 +1,5 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# Los scripts de shell deben conservar saltos de linea LF (Mac y Linux)
+*.sh text eol=lf
