@@ -1,0 +1,73 @@
+/* Estilos globales de RutasVenezuela */
+:root {
+  --primario: #0b5cab;
+  --primario-oscuro: #08407a;
+  --fondo: #f4f6fa;
+  --fondo-tarjeta: #ffffff;
+  --fondo-cabecera: #eef1f7;
+  --fondo-hover: #e4ecf8;
+  --borde: #d5dbe6;
+  --texto: #1c2430;
+  --texto-suave: #5b6676;
+  --rojo: #b42318;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  background: var(--fondo);
+  color: var(--texto);
+  line-height: 1.45;
+}
+main { max-width: 1200px; margin: 0 auto; padding: 1.25rem 1rem 3rem; }
+h1 { font-size: 1.5rem; margin: .25rem 0 1rem; }
+h2 { font-size: 1.15rem; margin: 1.5rem 0 .6rem; }
+a { color: var(--primario); }
+
+.cabecera {
+  display: flex; align-items: center; gap: 1.25rem; padding: .7rem 1.25rem;
+  background: var(--primario); color: #fff; position: sticky; top: 0; z-index: 5;
+}
+.cabecera a { color: #fff; text-decoration: none; }
+.cabecera .marca { font-weight: 700; font-size: 1.1rem; }
+.cabecera nav { display: flex; gap: .25rem; }
+.cabecera nav a { padding: .35rem .8rem; border-radius: 8px; }
+.cabecera nav a:hover, .cabecera nav a.activo { background: rgba(255, 255, 255, .2); }
+.cabecera .usuario { font-size: .85rem; opacity: .9; }
+.espacio { flex: 1; }
+
+button { font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid transparent; padding: .5rem 1rem; background: var(--primario); color: #fff; }
+button:hover:not(:disabled) { background: var(--primario-oscuro); }
+button:disabled { opacity: .5; cursor: default; }
+button.secundario { background: transparent; color: inherit; border-color: currentColor; }
+.cabecera button.secundario:hover { background: rgba(255, 255, 255, .2); }
+main button.secundario { color: var(--primario); }
+main button.secundario:hover:not(:disabled) { background: var(--fondo-hover); }
+
+input, select, textarea { font: inherit; padding: .45rem .6rem; border: 1px solid var(--borde); border-radius: 8px; background: #fff; color: inherit; }
+label { display: flex; flex-direction: column; gap: .25rem; font-size: .85rem; color: var(--texto-suave); }
+
+.tarjeta { background: var(--fondo-tarjeta); border: 1px solid var(--borde); border-radius: 12px; padding: 1rem 1.25rem; }
+.rejilla { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.filtros { display: flex; gap: .75rem; flex-wrap: wrap; align-items: flex-end; margin-bottom: .5rem; }
+.suave { color: var(--texto-suave); }
+.error { color: var(--rojo); }
+.dato { display: grid; grid-template-columns: 11rem 1fr; gap: .25rem .75rem; margin: 0; }
+.dato dt { color: var(--texto-suave); }
+.dato dd { margin: 0; }
+.tabla-simple { width: 100%; border-collapse: collapse; font-size: .92rem; background: var(--fondo-tarjeta); border: 1px solid var(--borde); border-radius: 10px; overflow: hidden; }
+.tabla-simple th, .tabla-simple td { padding: .5rem .75rem; text-align: left; border-bottom: 1px solid var(--borde); }
+.tabla-simple th { background: var(--fondo-cabecera); }
+.etiqueta { padding: .15rem .6rem; border-radius: 999px; font-size: .8rem; background: #e6e8ee; white-space: nowrap; }
+.e-verde { background: #d7f3df; color: #14532d; }
+.e-amarillo { background: #fdecc4; color: #7a4a00; }
+.e-rojo { background: #fbd5d5; color: #7f1d1d; }
+
+/* Impresion / PDF: solo el contenido del reporte, con numero de pagina */
+@page { margin: 1.5cm; @bottom-center { content: 'Página ' counter(page) ' de ' counter(pages); font-size: 9pt; } }
+@media print {
+  .cabecera, .no-imprimir { display: none !important; }
+  body { background: #fff; }
+  main { max-width: none; padding: 0; }
+}

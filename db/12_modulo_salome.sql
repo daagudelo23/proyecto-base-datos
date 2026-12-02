@@ -1,0 +1,27 @@
+-- =====================================================================
+-- RutasVenezuela - Script 12: MODULO DE SALOME (Territorio y Categorias) - parte de base de datos
+-- Este archivo es de Salome Alburjas. Aqui va su funcion o procedimiento propio.
+-- Se ejecuta despues de los scripts 01 a 11 (ver db/ejecutar_scripts.sh o .ps1).
+--
+-- IDEA SUGERIDA (puede elegir otra; guia en docs/tareas_salome.md):
+--   resumen_conservacion_por_estado(): para cada estado federal, cuantos hitos hay en cada estado
+--   operativo (disponible, en restauracion, clausurado temporalmente, cerrado permanentemente).
+--
+-- Plantilla (reemplazar el cuerpo):
+--
+-- CREATE OR REPLACE FUNCTION resumen_conservacion_por_estado()
+-- RETURNS TABLE (estado VARCHAR, disponibles BIGINT, en_restauracion BIGINT,
+--                clausurados BIGINT, cerrados BIGINT)
+-- LANGUAGE sql STABLE AS $$
+--     SELECT es.nombre_estado,
+--            count(*) FILTER (WHERE h.estado_operativo = 'disponible'),
+--            count(*) FILTER (WHERE h.estado_operativo = 'en restauración'),
+--            count(*) FILTER (WHERE h.estado_operativo = 'clausurado temporalmente'),
+--            count(*) FILTER (WHERE h.estado_operativo = 'cerrado permanentemente')
+--       FROM estado es JOIN hito h ON h.id_estado = es.id_estado
+--      GROUP BY es.nombre_estado ORDER BY es.nombre_estado;
+-- $$;
+-- REVOKE ALL ON FUNCTION resumen_conservacion_por_estado() FROM PUBLIC;
+-- GRANT EXECUTE ON FUNCTION resumen_conservacion_por_estado() TO rol_admin, rol_funcionario;
+-- =====================================================================
+DO $$ BEGIN NULL; END $$;   -- (sin cambios todavia)
