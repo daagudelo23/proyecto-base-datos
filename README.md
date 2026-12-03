@@ -106,11 +106,8 @@ Abrir **http://localhost:4200** en el navegador.
 
 Si Angular pregunta *"Would you like to share pseudonymous usage data...?"*, responder `N` y Enter.
 
-### Atajo en Windows: encender todo con un doble clic
-
-Con PostgreSQL instalado y la base creada (paso 3), basta hacer doble clic en **`INICIAR.bat`** (en la carpeta del
-proyecto). Comprueba PostgreSQL, enciende la API y la web en dos ventanas, espera a que respondan y abre el navegador.
-No cerrar esas dos ventanas mientras se usa la aplicación.
+PostgreSQL no hay que encenderlo: corre como servicio de Windows y arranca con el sistema. Las dos terminales (API y web)
+deben quedar abiertas mientras se usa la aplicación.
 
 ## Cuentas de prueba
 
