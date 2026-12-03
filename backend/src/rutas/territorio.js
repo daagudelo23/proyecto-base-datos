@@ -5,7 +5,6 @@
 //           Las reglas de la base de datos (nombre unico, estado con al menos un municipio, categoria con hitos
 //           que no se renombra...) ya estan en db/02_triggers.sql: los errores llegan solos al navegador.
 //   TODO 2  Una funcion propia en db/12_modulo_salome.sql y su ruta aqui para usarla.
-// Guia paso a paso: docs/tareas_salome.md
 import express from 'express';
 import { conUsuario } from '../db.js';
 import { listar } from '../listado.js';

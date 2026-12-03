@@ -147,7 +147,7 @@ La pantalla de inicio de sesión tiene botones que rellenan estos datos.
 
 - [docs/decisiones_diseno.md](docs/decisiones_diseno.md): correcciones del modelo y decisiones de diseño.
 - [docs/matriz_permisos.md](docs/matriz_permisos.md): roles y privilegios.
-- [docs/reparto_tareas.md](docs/reparto_tareas.md): reparto de tareas del equipo.
+- [docs/autoria.md](docs/autoria.md): quién desarrolló cada componente.
 
 ## Problemas frecuentes
 

@@ -19,9 +19,7 @@ PostgreSQL 19 (PL/pgSQL) · Node.js 24 + Express (`backend/`) · Angular 20 (`fr
 ## Reglas de trabajo
 
 1. **Responde en español, con palabras simples.** Quien te usa puede no saber programar: explica cada cambio y cada archivo.
-2. **Trabaja solo en los archivos del módulo de quien te usa.** Salomé: `backend/src/rutas/territorio.js`,
-   `frontend/src/app/paginas/territorio.ts`, `db/12_modulo_salome.sql`, y sus documentos en `docs/`. No edites los demás archivos
-   sin avisar.
+2. **Trabaja solo en los archivos que corresponden a la tarea de quien te usa** y no edites los demás sin avisar.
 3. **No subas secretos**: nunca incluyas `.env` ni contraseñas en commits. `.env` ya está en `.gitignore`.
 4. **Los commits van a nombre de la persona.** No agregues líneas `Co-Authored-By` ni menciones de IA en los mensajes de commit.
    Mensajes claros en español, un commit por tarea terminada.

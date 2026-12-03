@@ -3,7 +3,7 @@
 -- Este archivo es de Salome Alburjas. Aqui va su funcion o procedimiento propio.
 -- Se ejecuta despues de los scripts 01 a 11 (ver db/ejecutar_scripts.sh o .ps1).
 --
--- IDEA SUGERIDA (puede elegir otra; guia en docs/tareas_salome.md):
+-- IDEA SUGERIDA:
 --   resumen_conservacion_por_estado(): para cada estado federal, cuantos hitos hay en cada estado
 --   operativo (disponible, en restauracion, clausurado temporalmente, cerrado permanentemente).
 --

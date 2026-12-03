@@ -2,7 +2,6 @@
 // Ya muestra los listados con paginado, busqueda y orden. Falta lo que le toca a Salome:
 //   TODO 1  Formularios para crear, editar y borrar (botones "Nuevo", "Editar", "Borrar").
 //   TODO 2  Mostrar los municipios y parroquias de un estado al hacer clic en una fila.
-// Guia paso a paso: docs/tareas_salome.md
 import { Component, signal } from '@angular/core';
 import { Columna, TablaPaginada } from '../compartido/tabla-paginada';
 
