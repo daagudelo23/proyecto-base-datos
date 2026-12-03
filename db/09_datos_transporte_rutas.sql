@@ -3,7 +3,7 @@
 -- Los lugares y rutas son reales o verosimiles; coordenadas, tarifas, horarios y estados son
 -- aproximados o ficticios (uso exclusivo de demostracion).
 -- Ids: rutas 1-12 fijas (guias 7-18) | 13-15 dinamicas (visitantes 29-31).
--- Autoria: vias y paradas: Salome Alburjas; rutas, servicios y experiencias: Daniel Agudelo.
+-- Autoria: Daniel Agudelo.
 -- =====================================================================
 BEGIN;
 

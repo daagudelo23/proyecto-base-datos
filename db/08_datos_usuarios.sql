@@ -5,7 +5,7 @@
 -- Contrasena de TODAS las cuentas de demostracion de la aplicacion: Demo1234
 --   (se guarda con hash bcrypt, nunca en texto plano).
 -- Ids: 1-6 instituciones | 7-18 guias | 19-28 comercios | 29-88 visitantes.
--- Autoria: Salome Alburjas (visitantes y comercios); Daniel Agudelo (guias e instituciones).
+-- Autoria: Daniel Agudelo.
 -- =====================================================================
 BEGIN;
 

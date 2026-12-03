@@ -58,7 +58,7 @@ CREATE OR REPLACE VIEW v_parada_transbordo AS
 --    Cada funcion recibe como argumento el nombre de la columna con el id del padre.
 -- ---------------------------------------------------------------------
 
--- RR-01: todo estado tiene al menos un municipio.   (Autor: Salome Alburjas)
+-- RR-01: todo estado tiene al menos un municipio.   (Autor: Daniel Agudelo)
 CREATE OR REPLACE FUNCTION fn_chk_estado_municipio() RETURNS TRIGGER LANGUAGE plpgsql AS $$
 DECLARE v_id INTEGER;
 BEGIN
@@ -137,7 +137,7 @@ CREATE CONSTRAINT TRIGGER trg_ruta_completa_tramo AFTER DELETE ON tramo_ruta
 CREATE CONSTRAINT TRIGGER trg_ruta_completa_cat AFTER DELETE ON clasifica_ruta
     DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION fn_chk_ruta_completa('id_ruta');
 
--- RR-36 / C.5: toda incidencia afecta a un hito O a una via (exactamente uno). (Autor: Salome Alburjas)
+-- RR-36 / C.5: toda incidencia afecta a un hito O a una via (exactamente uno). (Autor: Daniel Agudelo)
 CREATE OR REPLACE FUNCTION fn_chk_incidencia_objeto() RETURNS TRIGGER LANGUAGE plpgsql AS $$
 DECLARE v_id INTEGER;
 BEGIN
@@ -221,7 +221,7 @@ CREATE CONSTRAINT TRIGGER trg_dinamica_modalidad AFTER INSERT ON ruta_dinamica
 CREATE CONSTRAINT TRIGGER trg_dinamica_modalidad_del AFTER DELETE ON prefiere_modalidad
     DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION fn_chk_dinamica_modalidad('id_ruta');
 
--- E.12: todo guia domina al menos un idioma.   (Autor: Salome Alburjas)
+-- E.12: todo guia domina al menos un idioma.   (Autor: Daniel Agudelo)
 CREATE OR REPLACE FUNCTION fn_chk_guia_idioma() RETURNS TRIGGER LANGUAGE plpgsql AS $$
 DECLARE v_id INTEGER;
 BEGIN
@@ -264,7 +264,7 @@ CREATE CONSTRAINT TRIGGER trg_experiencia_contenido_s AFTER DELETE ON experienci
 -- 3. DISJUNCION DE ESPECIALIZACIONES (se rechaza al insertar, no al COMMIT)
 -- ---------------------------------------------------------------------
 
--- RR-21 / C.1: una ruta no puede ser fija y dinamica a la vez.   (Autor: Salome Alburjas)
+-- RR-21 / C.1: una ruta no puede ser fija y dinamica a la vez.   (Autor: Daniel Agudelo)
 CREATE OR REPLACE FUNCTION fn_excl_ruta() RETURNS TRIGGER LANGUAGE plpgsql AS $$
 BEGIN
     IF (TG_TABLE_NAME = 'ruta_fija'     AND EXISTS (SELECT 1 FROM ruta_dinamica WHERE id_ruta = NEW.id_ruta))
@@ -296,7 +296,7 @@ CREATE TRIGGER trg_excl_perfil_gui BEFORE INSERT ON guia        FOR EACH ROW EXE
 CREATE TRIGGER trg_excl_perfil_com BEFORE INSERT ON comercio    FOR EACH ROW EXECUTE FUNCTION fn_excl_perfil();
 CREATE TRIGGER trg_excl_perfil_ins BEFORE INSERT ON institucion FOR EACH ROW EXECUTE FUNCTION fn_excl_perfil();
 
--- RR-36 / C.5: una incidencia no puede afectar a hito y via a la vez.   (Autor: Salome Alburjas)
+-- RR-36 / C.5: una incidencia no puede afectar a hito y via a la vez.   (Autor: Daniel Agudelo)
 CREATE OR REPLACE FUNCTION fn_excl_incidencia() RETURNS TRIGGER LANGUAGE plpgsql AS $$
 BEGIN
     IF (TG_TABLE_NAME = 'incidencia_hito' AND EXISTS (SELECT 1 FROM incidencia_via  WHERE num_reporte = NEW.num_reporte))
@@ -328,7 +328,7 @@ END $$;
 CREATE TRIGGER trg_item_parada_transbordo BEFORE INSERT OR UPDATE ON item_itinerario
     FOR EACH ROW EXECUTE FUNCTION fn_item_parada_transbordo();
 
--- F.1, F.2, F.3, D.5: flujo de incidencias.   (Autor: Salome Alburjas)
+-- F.1, F.2, F.3, D.5: flujo de incidencias.   (Autor: Daniel Agudelo)
 --  * Reporte de visitante o guia: siempre entra como 'preliminar', sin verificar ni cerrar.
 --  * Reporte creado por una institucion ya activo: queda verificado por ella misma.
 --  * Una incidencia resuelta (cierre institucional) ya no se modifica.
@@ -423,7 +423,7 @@ CREATE TRIGGER trg_credencial_reglas BEFORE INSERT OR UPDATE ON credencial
     FOR EACH ROW EXECUTE FUNCTION fn_credencial_reglas();
 
 -- RR-44, D.8, D.9: solo evalua quien realmente visito el hito o completo la ruta.
--- (Autor: Salome Alburjas)
+-- (Autor: Daniel Agudelo)
 CREATE OR REPLACE FUNCTION fn_evaluacion_reglas() RETURNS TRIGGER LANGUAGE plpgsql AS $$
 DECLARE
     v_visitante INTEGER; v_ok BOOLEAN; v_fecha TIMESTAMP; v_estado VARCHAR;
@@ -464,7 +464,7 @@ CREATE TRIGGER trg_evaluacion_reglas BEFORE INSERT OR UPDATE ON evaluacion_exp
     FOR EACH ROW EXECUTE FUNCTION fn_evaluacion_reglas();
 
 -- RF-02: una categoria solo se renombra si no tiene hitos ni rutas asociados.
--- (Autor: Salome Alburjas)
+-- (Autor: Daniel Agudelo)
 CREATE OR REPLACE FUNCTION fn_categoria_renombrar() RETURNS TRIGGER LANGUAGE plpgsql AS $$
 BEGIN
     IF EXISTS (SELECT 1 FROM clasifica_hito WHERE id_cat = OLD.id_cat)
@@ -539,7 +539,7 @@ BEGIN
 END $$;
 
 -- RF-07: una parada incluida en un itinerario se da de baja logica (fuera de servicio).
--- (Autor: Salome Alburjas)
+-- (Autor: Daniel Agudelo)
 CREATE OR REPLACE PROCEDURE eliminar_parada(p_cod VARCHAR)
 LANGUAGE plpgsql AS $$
 BEGIN

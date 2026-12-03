@@ -6,7 +6,7 @@
 -- NOTA: los lugares son reales; las coordenadas, elevaciones, horarios y estados operativos son
 -- APROXIMADOS o FICTICIOS y se usan solo con fines de demostracion. Los nombres marcados
 -- "(demo)" son inventados.
--- Autoria: datos territoriales: Salome Alburjas; hitos: Daniel Agudelo (ajustar a la realidad).
+-- Autoria: Daniel Agudelo.
 -- =====================================================================
 BEGIN;
 

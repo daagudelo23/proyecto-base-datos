@@ -1,7 +1,7 @@
 -- =====================================================================
 -- RutasVenezuela - Script 10: datos de prueba - realidad aumentada, actividades e incidencias
 -- Los recursos 3D son nombres de archivo de demostracion (no existen como archivos reales).
--- Autoria: realidad aumentada: Daniel Agudelo; actividades e incidencias: Salome Alburjas.
+-- Autoria: Daniel Agudelo.
 -- =====================================================================
 BEGIN;
 

@@ -55,7 +55,7 @@ SELECT r.id_ruta, r.nombre_ruta,
   LEFT JOIN ruta_fija rf      ON rf.id_ruta = r.id_ruta
   LEFT JOIN ruta_dinamica rd  ON rd.id_ruta = r.id_ruta;
 
--- PN-04: calificaciones, seguridad y comentarios de una ruta.   (Autor: Salome Alburjas)
+-- PN-04: calificaciones, seguridad y comentarios de una ruta.   (Autor: Daniel Agudelo)
 -- Solo se muestra el nombre de pila del autor.
 CREATE OR REPLACE VIEW v_evaluaciones_ruta AS
 SELECT rr.id_ruta, ev.id_evaluacion, ev.codigo_resena, ev.calificacion, ev.indice_seguridad,
@@ -116,7 +116,7 @@ SELECT r.id_ruta, r.nombre_ruta,
                          WHERE i.id_ruta = r.id_ruta AND p.nivel_adecuacion = 'ninguna')) AS apta_movilidad_reducida
   FROM ruta r;
 
--- PN-09: incidencias pendientes de verificacion o vencidas sin prorroga.   (Autor: Salome Alburjas)
+-- PN-09: incidencias pendientes de verificacion o vencidas sin prorroga.   (Autor: Daniel Agudelo)
 CREATE OR REPLACE VIEW v_incidencias_pendientes AS
 SELECT i.num_reporte, i.tipo_incidencia, i.nivel, i.estado_reporte, i.fecha_hora_deteccion,
        i.fecha_estimada_resolucion, i.fecha_prorroga,
@@ -128,7 +128,7 @@ SELECT i.num_reporte, i.tipo_incidencia, i.nivel, i.estado_reporte, i.fecha_hora
     OR (i.estado_reporte = 'activo' AND CURRENT_TIMESTAMP > COALESCE(i.fecha_prorroga, i.fecha_estimada_resolucion));
 
 -- PN-12: hitos que comparten la misma coordenada (mismo edificio, distintos niveles).
--- (Autor: Salome Alburjas)
+-- (Autor: Daniel Agudelo)
 CREATE OR REPLACE VIEW v_hitos_misma_coordenada AS
 SELECT u.latitud, u.longitud, u.elevacion, count(*) AS n_hitos,
        string_agg(h.nombre, '; ' ORDER BY h.nombre) AS hitos
@@ -137,7 +137,7 @@ SELECT u.latitud, u.longitud, u.elevacion, count(*) AS n_hitos,
 HAVING count(*) > 1;
 
 -- VA-07: mapa de calor de afluencia (visitas y credenciales canjeadas por estado y mes).
--- (Autor: Salome Alburjas)
+-- (Autor: Daniel Agudelo)
 CREATE OR REPLACE VIEW v_afluencia_mensual AS
 SELECT nombre_estado, mes, sum(visitas)::BIGINT AS visitas, sum(canjes)::BIGINT AS canjes
   FROM (

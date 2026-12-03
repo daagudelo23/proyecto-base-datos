@@ -4,7 +4,7 @@
 -- determinista (sin azar) a partir de los usuarios, hitos, rutas y servicios ya cargados.
 -- Todos respetan las reglas de integridad (triggers incluidos): solo evalua quien visito o
 -- completo el recorrido; las credenciales canjeadas lo estan en horario y el dia programado.
--- Autoria: Salome Alburjas.
+-- Autoria: Daniel Agudelo.
 -- =====================================================================
 BEGIN;
 
