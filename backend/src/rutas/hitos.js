@@ -3,6 +3,7 @@ import express from 'express';
 import { conUsuario } from '../db.js';
 import { ErrorHttp } from '../errores.js';
 import { listar, entero } from '../listado.js';
+import { montarCrud } from '../crud.js';
 
 export const rutasHitos = express.Router();
 
@@ -55,4 +56,25 @@ rutasHitos.get('/:id', async (req, res, next) => {
     if (!datos) throw new ErrorHttp(404, 'No existe ese hito.');
     res.json(datos);
   } catch (e) { next(e); }
+});
+
+// CRUD de hitos (RF-03): crear, editar y eliminar. Institucion y administrador.
+// Crear un hito guarda tambien su ubicacion y sus categorias en la misma transaccion; la regla "todo hito tiene
+// al menos una categoria" (RR-11) se comprueba al terminar. Eliminar llama al procedimiento eliminar_hito:
+// baja logica si el hito esta en rutas, credenciales o visitas; borrado fisico si no.
+montarCrud(rutasHitos, {
+  tabla: 'hito', pk: 'id_hito', lista: false, perfiles: ['funcionario', 'admin'],
+  campos: {
+    nombre: { tipo: 'texto', requerido: true, etiqueta: 'Nombre' },
+    id_estado: { tipo: 'entero', requerido: true, etiqueta: 'Estado' },
+    nombre_municipio: { tipo: 'texto', requerido: true, etiqueta: 'Municipio' },
+    nombre_parroquia: { tipo: 'texto', requerido: true, etiqueta: 'Parroquia' },
+    estado_operativo: { tipo: 'texto', etiqueta: 'Estado operativo', opciones: ESTADOS_OPERATIVOS },
+    libre_acceso: { tipo: 'bool' },
+    hora_apertura: { tipo: 'hora', etiqueta: 'Hora de apertura' },
+    hora_cierre: { tipo: 'hora', etiqueta: 'Hora de cierre' },
+  },
+  ubicacion: { fk: 'id_ubicacion' },
+  relaciones: [{ clave: 'categorias', tabla: 'clasifica_hito', fk: 'id_hito', col: 'id_cat' }],
+  eliminarSql: 'CALL eliminar_hito($1)',
 });

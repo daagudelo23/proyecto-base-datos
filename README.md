@@ -128,8 +128,11 @@ La pantalla de inicio de sesión tiene botones que rellenan estos datos.
 - **Base de datos (`db/`)**: 42 tablas; integridad automatizada con *constraints*, *triggers* y procedimientos en PL/pgSQL;
   seguridad (5 roles, cuentas, privilegios y seguridad por filas); vistas; funciones de consulta (PN-01 a PN-13) y de
   reportes (REP-01 a REP-08); 115 índices; datos de prueba realistas de Venezuela.
-- **API (`backend/`)**: inicio de sesión, hitos, rutas, catálogos, reportes y territorio.
-- **Aplicación web (`frontend/`)**: todas las tablas tienen **paginado, búsqueda y orden por columnas**. Los reportes
+- **API (`backend/`)**: inicio de sesión, registro de visitantes, reportes y territorio, más las operaciones **CRUD**
+  (crear, consultar, modificar, eliminar) de hitos, rutas (constructor de itinerario), vías, paradas, recursos 3D,
+  anclajes RA, actividades, servicios, experiencias, visitas, evaluaciones, recorridos, incidencias y credenciales.
+  Un motor genérico (`backend/src/crud.js`) valida y arma las consultas; los permisos los aplica PostgreSQL.
+- **Aplicación web (`frontend/`)**: formularios de alta/edición y botones Editar/Eliminar según el perfil; todas las tablas tienen **paginado, búsqueda y orden por columnas**. Los reportes
   se pueden exportar a **PDF** (diálogo de impresión) y a **Excel** (CSV).
 - **Reportes**: nativos en la aplicación web (`/reportes`). Definidos en `backend/src/reportes.definiciones.js`.
 

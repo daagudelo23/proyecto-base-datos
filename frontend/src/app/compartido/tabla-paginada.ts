@@ -15,6 +15,14 @@ export interface Columna {
   ordenable?: boolean; // por defecto, si
 }
 
+// Boton que aparece al final de cada fila (por ejemplo: Editar, Eliminar, Canjear)
+export interface AccionTabla {
+  etiqueta: string;
+  peligro?: boolean; // se muestra en rojo
+  visible?: (fila: Record<string, unknown>) => boolean;
+  ejecutar: (fila: Record<string, unknown>) => void;
+}
+
 export interface RespuestaTabla {
   total: number;
   page: number;
@@ -52,6 +60,7 @@ export interface RespuestaTabla {
                 @if (orden() === c.campo) { <span class="flecha">{{ direccion() === 'asc' ? '▲' : '▼' }}</span> }
               </th>
             }
+            @if (acciones().length) { <th>Acciones</th> }
           </tr>
         </thead>
         <tbody>
@@ -63,9 +72,18 @@ export interface RespuestaTabla {
                   @else { {{ formato(fila[c.campo], c.tipo) }} }
                 </td>
               }
+              @if (acciones().length) {
+                <td class="acciones" (click)="$event.stopPropagation()">
+                  @for (a of acciones(); track a.etiqueta) {
+                    @if (!a.visible || a.visible(fila)) {
+                      <button type="button" class="mini" [class.peligro]="a.peligro" (click)="a.ejecutar(fila)">{{ a.etiqueta }}</button>
+                    }
+                  }
+                </td>
+              }
             </tr>
           } @empty {
-            <tr><td [attr.colspan]="columnas().length" class="vacio">{{ cargando() ? 'Cargando...' : 'No hay resultados.' }}</td></tr>
+            <tr><td [attr.colspan]="columnas().length + (acciones().length ? 1 : 0)" class="vacio">{{ cargando() ? 'Cargando...' : 'No hay resultados.' }}</td></tr>
           }
         </tbody>
         @if (totales() && pieTotales()) {
@@ -77,6 +95,7 @@ export interface RespuestaTabla {
                   @else if (totales()![c.campo] !== undefined && totales()![c.campo] !== null) { <strong>{{ formato(totales()![c.campo], c.tipo) }}</strong> }
                 </td>
               }
+              @if (acciones().length) { <td></td> }
             </tr>
           </tfoot>
         }
@@ -114,11 +133,16 @@ export interface RespuestaTabla {
     .error { color: var(--rojo); }
     .pie button { border: 1px solid var(--borde); background: var(--fondo-tarjeta); border-radius: 6px; padding: .3rem .65rem; cursor: pointer; }
     .pie button:disabled { opacity: .4; cursor: default; }
+    td.acciones { white-space: nowrap; }
+    .mini { padding: .2rem .55rem; font-size: .8rem; margin-right: .25rem; border: 1px solid var(--primario); background: transparent; color: var(--primario); border-radius: 6px; cursor: pointer; }
+    .mini:hover { background: var(--fondo-hover); }
+    .mini.peligro { border-color: var(--rojo); color: var(--rojo); }
     .etiqueta { padding: .15rem .55rem; border-radius: 999px; font-size: .8rem; background: #e6e8ee; white-space: nowrap; }
     .e-disponible, .e-activa, .e-activo, .e-total, .e-resuelto { background: #d7f3df; color: #14532d; }
     .e-en-restauracion, .e-en-mantenimiento, .e-parcial, .e-medio, .e-preliminar { background: #fdecc4; color: #7a4a00; }
     .e-clausurado-temporalmente, .e-fuera-de-servicio, .e-critico, .e-ninguna, .e-cerrado-permanentemente { background: #fbd5d5; color: #7f1d1d; }
-    .e-bajo { background: #dbeafe; color: #1e3a8a; }
+    .e-bajo, .e-emitido, .e-canjeado { background: #dbeafe; color: #1e3a8a; }
+    .e-cancelado, .e-vencido { background: #e5e7eb; color: #374151; }
   `,
 })
 export class TablaPaginada {
@@ -132,6 +156,8 @@ export class TablaPaginada {
   direccionInicial = input<'asc' | 'desc'>('asc');
   pieTotales = input(true);
   clicables = input(false); // true: las filas se ven clicables (para abrir un detalle)
+  acciones = input<AccionTabla[]>([]);
+  version = input(0); // cambiar este numero hace que la tabla vuelva a cargar (despues de crear, editar o eliminar)
 
   filaClick = output<Record<string, unknown>>();
   cargado = output<RespuestaTabla>();
@@ -156,7 +182,7 @@ export class TablaPaginada {
     }, { allowSignalWrites: true });
     // Recarga cuando cambian la URL o los filtros (vuelve a la pagina 1)
     effect(() => {
-      this.url(); this.filtros();
+      this.url(); this.filtros(); this.version();
       this.pagina.set(1);
       this.cargar();
     }, { allowSignalWrites: true });

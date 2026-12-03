@@ -2,6 +2,11 @@
 import pg from 'pg';
 import { config } from './config.js';
 
+// Fechas y marcas de tiempo se entregan como texto (AAAA-MM-DD, AAAA-MM-DD HH:MM:SS), sin convertir a Date:
+// asi no se desplaza el dia por la zona horaria.
+pg.types.setTypeParser(1082, (v) => v); // DATE
+pg.types.setTypeParser(1114, (v) => v); // TIMESTAMP
+
 export const pool = new pg.Pool({ ...config.bd, max: 10 });
 
 // Perfil de la aplicacion -> rol de PostgreSQL (lista blanca: nunca se arma con texto del usuario)

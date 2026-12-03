@@ -40,6 +40,12 @@ export class Sesion {
     );
   }
 
+  // Guarda una sesion ya iniciada (por ejemplo, la que devuelve el registro de un visitante)
+  entrar(r: { token: string; usuario: Usuario }) {
+    sessionStorage.setItem(CLAVE, JSON.stringify(r));
+    this.estado.set(r);
+  }
+
   cerrar() {
     sessionStorage.removeItem(CLAVE);
     this.estado.set(null);

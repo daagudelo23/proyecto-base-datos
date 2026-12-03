@@ -143,6 +143,8 @@ GRANT EXECUTE ON PROCEDURE eliminar_hito(INTEGER), eliminar_via(INTEGER), elimin
       TO rol_admin, rol_funcionario;
 GRANT EXECUTE ON PROCEDURE quitar_item_itinerario(INTEGER, INTEGER)
       TO rol_admin, rol_funcionario, rol_guia, rol_visitante;
+GRANT EXECUTE ON PROCEDURE eliminar_ruta(INTEGER)
+      TO rol_admin, rol_funcionario, rol_guia, rol_visitante;
 
 -- ---------------------------------------------------------------------
 -- 4. PRIVILEGIOS SOBRE OBJETOS

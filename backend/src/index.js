@@ -10,6 +10,14 @@ import { rutasHitos } from './rutas/hitos.js';
 import { rutasRutas } from './rutas/rutas.js';
 import { rutasReportes } from './rutas/reportes.js';
 import { rutasTerritorio } from './rutas/territorio.js';
+import { rutasOpciones } from './rutas/opciones.js';
+import {
+  rutasVias, rutasParadas, rutasServicios, rutasExperiencias, rutasRecursos, rutasAnclajes,
+  rutasActividades, rutasVisitas, rutasEvaluaciones,
+} from './rutas/gestion.js';
+import { rutasIncidencias } from './rutas/incidencias.js';
+import { rutasRecorridos } from './rutas/recorridos.js';
+import { rutasCredenciales } from './rutas/credenciales.js';
 
 const app = express();
 app.use(cors());
@@ -31,6 +39,19 @@ app.use('/api/hitos', requiereAuth, rutasHitos);
 app.use('/api/rutas', requiereAuth, rutasRutas);
 app.use('/api/reportes', requiereAuth, rutasReportes);
 app.use('/api/territorio', requiereAuth, rutasTerritorio);   // modulo de Salome
+app.use('/api/opciones', requiereAuth, rutasOpciones);
+app.use('/api/vias', requiereAuth, rutasVias);
+app.use('/api/paradas', requiereAuth, rutasParadas);
+app.use('/api/servicios', requiereAuth, rutasServicios);
+app.use('/api/experiencias', requiereAuth, rutasExperiencias);
+app.use('/api/recursos', requiereAuth, rutasRecursos);
+app.use('/api/anclajes', requiereAuth, rutasAnclajes);
+app.use('/api/actividades', requiereAuth, rutasActividades);
+app.use('/api/visitas', requiereAuth, rutasVisitas);
+app.use('/api/evaluaciones', requiereAuth, rutasEvaluaciones);
+app.use('/api/incidencias', requiereAuth, rutasIncidencias);
+app.use('/api/recorridos', requiereAuth, rutasRecorridos);
+app.use('/api/credenciales', requiereAuth, rutasCredenciales);
 
 app.use('/api', (req, res) => res.status(404).json({ error: 'Ruta de la API no encontrada.' }));
 app.use(manejadorErrores);

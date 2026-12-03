@@ -1,12 +1,12 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Sesion } from '../core/sesion';
 import { textoError } from '../core/mensajes';
 
 @Component({
   selector: 'app-login',
-  imports: [FormsModule],
+  imports: [FormsModule, RouterLink],
   template: `
     <div class="centro">
       <form class="tarjeta formulario" (ngSubmit)="entrar()">
@@ -21,6 +21,8 @@ import { textoError } from '../core/mensajes';
         </label>
         @if (error()) { <p class="error">{{ error() }}</p> }
         <button type="submit" [disabled]="cargando()">{{ cargando() ? 'Entrando...' : 'Entrar' }}</button>
+
+        <p class="suave">¿Eres turista? <a routerLink="/registro">Crea tu cuenta de visitante</a></p>
 
         <details>
           <summary>Cuentas de demostración</summary>

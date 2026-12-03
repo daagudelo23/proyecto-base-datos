@@ -575,6 +575,37 @@ BEGIN
      WHERE id_ruta = p_id_ruta AND nro_orden > 1000000;
 END $$;
 
+-- RF-08 / RF-09: eliminar una ruta con su itinerario, tramos y vinculos.
+-- La elimina su dueno (guia de una ruta fija, visitante de una dinamica) o la institucion / el administrador.
+-- Si la ruta tiene recorridos o experiencias asociados NO se elimina.
+-- SECURITY DEFINER: borra tablas hijas sobre las que quien llama no tiene privilegios, por eso verifica
+-- el permiso por su cuenta.   (Autor: Daniel Agudelo)
+CREATE OR REPLACE PROCEDURE eliminar_ruta(p_id_ruta INTEGER)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM ruta WHERE id_ruta = p_id_ruta) THEN
+        RAISE EXCEPTION 'No existe la ruta %', p_id_ruta;
+    END IF;
+    IF NOT (current_setting('role', TRUE) IN ('rol_funcionario', 'rol_admin')
+            OR EXISTS (SELECT 1 FROM ruta_fija      WHERE id_ruta = p_id_ruta AND id_guia      = usuario_actual())
+            OR EXISTS (SELECT 1 FROM ruta_dinamica  WHERE id_ruta = p_id_ruta AND id_visitante = usuario_actual())) THEN
+        RAISE EXCEPTION 'No tienes permiso para eliminar la ruta %', p_id_ruta USING ERRCODE = 'insufficient_privilege';
+    END IF;
+    IF EXISTS (SELECT 1 FROM recorrido_realizado WHERE id_ruta = p_id_ruta)
+       OR EXISTS (SELECT 1 FROM experiencia WHERE id_ruta = p_id_ruta) THEN
+        RAISE EXCEPTION 'RF-08: la ruta % tiene recorridos o experiencias asociados y no puede eliminarse', p_id_ruta
+            USING ERRCODE = 'check_violation';
+    END IF;
+    DELETE FROM servicio_ruta      WHERE id_ruta = p_id_ruta;
+    DELETE FROM tramo_ruta         WHERE id_ruta = p_id_ruta;
+    DELETE FROM item_itinerario    WHERE id_ruta = p_id_ruta;
+    DELETE FROM clasifica_ruta     WHERE id_ruta = p_id_ruta;
+    DELETE FROM prefiere_modalidad WHERE id_ruta = p_id_ruta;
+    DELETE FROM ruta_fija          WHERE id_ruta = p_id_ruta;
+    DELETE FROM ruta_dinamica      WHERE id_ruta = p_id_ruta;
+    DELETE FROM ruta               WHERE id_ruta = p_id_ruta;
+END $$;
+
 -- Credenciales emitidas cuya fecha programada ya paso pasan a 'vencido'.
 -- Devuelve cuantas se vencieron.   (Autor: Daniel Agudelo)
 CREATE OR REPLACE FUNCTION vencer_credenciales() RETURNS INTEGER
