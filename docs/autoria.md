@@ -20,15 +20,17 @@ Este documento indica quién desarrolló cada parte del proyecto. Se actualiza a
 
 ## Salomé Alburjas
 
-Su parte está en curso. Se completa con lo que ella desarrolle y suba con su cuenta de GitHub:
+Módulo Territorio y Categorías y reportes REP-02, REP-04 y REP-05 (Entrega 2).
 
 | Componente | Archivo(s) | Estado |
 |---|---|---|
-| Módulo Territorio y Categorías: función propia en la base de datos | `db/12_modulo_salome.sql` | Pendiente |
-| Módulo Territorio y Categorías: API (crear, editar, borrar) | `backend/src/rutas/territorio.js` | Pendiente |
-| Módulo Territorio y Categorías: pantalla web | `frontend/src/app/paginas/territorio.ts` | Pendiente |
-| Ajuste de los reportes REP-02, REP-04 y REP-05 | `backend/src/reportes.definiciones.js`, `reporte-visor.ts` | Pendiente |
-| Datos de prueba de su módulo | `db/` (script nuevo) | Pendiente |
-| Plan de pruebas | `docs/plan_de_pruebas.md` | Pendiente |
+| Función propia en PL/pgSQL `resumen_conservacion_por_estado(p_id_estado)`: una fila por estado (con `LEFT JOIN`, incluye los estados sin hitos), conteos con `FILTER` y porcentaje disponible; ejecutable solo por `rol_admin` y `rol_funcionario` | `db/12_modulo_salome.sql` | Hecho |
+| API: crear, editar y borrar categorías y estados (el estado se crea con su primer municipio en la misma transacción), y ruta del resumen de conservación; solo Institución y Admin | `backend/src/rutas/territorio.js` | Hecho |
+| Mensajes en español para las restricciones del módulo (`uq_estado_nombre`, `uq_categoria_nombre`, `fk_municipio_estado`, `fk_clasif_hito_cat`, `fk_clasif_ruta_cat`) | `backend/src/errores.js` (archivo compartido: se agregó una tabla de mensajes) | Hecho |
+| Pantalla: botones Nuevo, Editar y Borrar para categorías y estados, mensajes de la base de datos y sección «Resumen de conservación por estado» | `frontend/src/app/paginas/territorio.ts` | Hecho |
+| Reportes REP-02 (municipio, categoría, nivel de conservación y regla al pie), REP-04 (filtro por municipio de origen, columna `Estado (Municipio)` y promedios ponderados) y REP-05 (posición, guía por RTN y licencia, totales) | `backend/src/reportes.definiciones.js`, `db/05_consultas.sql` (solo `rep_conservacion_hitos`, `rep_ranking_rutas` y `rep_desempeno_guias`) | Hecho |
+| Visor de reportes: título `REP-0X: ...`, fila TOTAL GENERAL, nota al pie, botones al pie, número de página al imprimir y fila de totales en el CSV | `frontend/src/app/paginas/reporte-visor.ts`; apoyo en `backend/src/rutas/reportes.js` y `frontend/src/app/compartido/tabla-paginada.ts` (archivos compartidos, cambios pequeños) | Hecho |
+| Datos de prueba: 4 categorías nuevas (una sin usar), municipios y parroquias reales en Delta Amacuro, La Guaira, Apure y Cojedes, y 8 hitos que cubren los 4 estados operativos | `db/13_datos_modulo_salome.sql` | Hecho |
+| Plan de pruebas con los resultados reales y las pruebas manuales pendientes | `docs/plan_de_pruebas.md` | Hecho (pruebas manuales por completar) |
 
 La autoría detallada de cada commit puede verificarse en el historial del repositorio de GitHub.
