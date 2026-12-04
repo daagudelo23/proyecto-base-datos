@@ -6,8 +6,21 @@ export class ErrorHttp extends Error {
   }
 }
 
+// Mensajes en espanol para restricciones concretas del modulo Territorio y Categorias (Autor: Salome Alburjas)
+const MENSAJES_RESTRICCION = {
+  uq_estado_nombre: 'Ya existe un estado con ese nombre.',
+  uq_categoria_nombre: 'Ya existe una categoría con ese nombre.',
+  fk_municipio_estado: 'No se puede borrar el estado porque tiene municipios.',
+  fk_clasif_hito_cat: 'No se puede borrar la categoría porque está asignada a hitos.',
+  fk_clasif_ruta_cat: 'No se puede borrar la categoría porque está asignada a rutas.',
+};
+
 export function manejadorErrores(err, req, res, _next) {
   if (err instanceof ErrorHttp) return res.status(err.estado).json({ error: err.message });
+
+  if ((err.code === '23505' || err.code === '23503') && MENSAJES_RESTRICCION[err.constraint]) {
+    return res.status(409).json({ error: MENSAJES_RESTRICCION[err.constraint], detalle: err.detail });
+  }
 
   switch (err.code) {
     case '42501': // privilegio insuficiente o politica RLS
