@@ -76,7 +76,7 @@ Mac o Linux:
 bash db/ejecutar_scripts.sh
 ```
 
-Ejecuta en orden los scripts de `db/` (`01` a `12` y `99`). Tarda unos segundos y deja la base con datos en
+Ejecuta en orden los scripts de `db/` (`01` a `13` y `99`). Tarda unos segundos y deja la base con datos en
 las 42 tablas. Puede repetirse en cualquier momento: borra y recrea todo.
 
 ### 4. Iniciar la API (backend)
