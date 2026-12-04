@@ -7,7 +7,10 @@
 //   perfiles  quien puede verlo
 //   funcion   nombre de la funcion SQL y sus parametros (en el mismo orden que la funcion)
 //   columnas  columnas del cuerpo: campo (nombre que devuelve la funcion), titulo y tipo de formato
-//   totales   agregados del pie: { campo, fn: 'sum' | 'avg' | 'max' | 'min' }
+//   totales   agregados del pie: { campo, fn: 'sum' | 'avg' | 'max' | 'min' | 'count' }, o una expresion propia
+//             { campo, expr: 'sql sobre las columnas' } (por ejemplo, un promedio ponderado). Si el campo es la
+//             primera columna, su valor se muestra en la fila TOTAL GENERAL junto a la 'unidad' (ej. '38 hitos').
+//   nota      texto al pie del reporte (por ejemplo, una regla de calculo)
 //   orden     columna por la que se ordena al inicio
 //
 // Tipos de parametro: fecha | entero | texto | estado (lista de estados) | categoria (lista de categorias)
@@ -54,16 +57,26 @@ export const REPORTES = [
       { nombre: 'estado_operativo', etiqueta: 'Estado operativo', tipo: 'opciones',
         opciones: ['disponible', 'en restauración', 'clausurado temporalmente', 'cerrado permanentemente'] },
       { nombre: 'id_estado', etiqueta: 'Estado federal', tipo: 'estado' },
+      { nombre: 'id_cat', etiqueta: 'Categoría', tipo: 'categoria' },
     ],
+    // Orden de la Entrega 1: Hito · Ubicación (Estado / Municipio) · Estado operativo · Categoría ·
+    // Incidencias activas · Días en estado actual · Nivel de conservación
     columnas: [
       { campo: 'hito', titulo: 'Hito', tipo: 'texto' },
       { campo: 'estado', titulo: 'Estado', tipo: 'texto' },
-      { campo: 'categorias', titulo: 'Categorías', tipo: 'texto' },
+      { campo: 'municipio', titulo: 'Municipio', tipo: 'texto' },
       { campo: 'estado_operativo', titulo: 'Estado operativo', tipo: 'estado' },
+      { campo: 'categorias', titulo: 'Categoría', tipo: 'texto' },
       { campo: 'incidencias_activas', titulo: 'Incidencias activas', tipo: 'numero' },
-      { campo: 'dias_en_estado', titulo: 'Días en el estado actual', tipo: 'numero' },
+      { campo: 'dias_en_estado', titulo: 'Días en estado actual', tipo: 'numero' },
+      { campo: 'nivel_conservacion', titulo: 'Nivel de conservación', tipo: 'estado' },
     ],
-    totales: [{ campo: 'incidencias_activas', fn: 'sum' }],
+    // TOTAL GENERAL: cantidad de hitos (bajo la primera columna) y suma de incidencias activas
+    totales: [{ campo: 'hito', fn: 'count', unidad: 'hitos' }, { campo: 'incidencias_activas', fn: 'sum' }],
+    // Regla del nivel de conservacion (la misma que aplica la funcion rep_conservacion_hitos en db/05_consultas.sql)
+    nota: 'Nivel de conservación: Crítico = cerrado permanentemente · Deficiente = clausurado temporalmente · '
+      + 'Regular = en restauración, o disponible con al menos una incidencia activa · '
+      + 'Excelente = disponible sin incidencias activas.',
     orden: 'dias_en_estado',
   },
   {
@@ -102,17 +115,23 @@ export const REPORTES = [
       { nombre: 'id_cat', etiqueta: 'Categoría', tipo: 'categoria' },
       { nombre: 'id_estado', etiqueta: 'Estado de origen', tipo: 'estado' },
       { nombre: 'min_evaluaciones', etiqueta: 'Mínimo de evaluaciones', tipo: 'entero', porDefecto: 1 },
+      { nombre: 'municipio', etiqueta: 'Municipio de origen', tipo: 'texto' },
     ],
     columnas: [
-      { campo: 'ranking', titulo: 'Ranking', tipo: 'numero' },
+      { campo: 'ranking', titulo: 'Posición', tipo: 'numero' },
       { campo: 'ruta', titulo: 'Ruta', tipo: 'texto' },
-      { campo: 'estado_origen', titulo: 'Estado de origen', tipo: 'texto' },
-      { campo: 'municipio_origen', titulo: 'Municipio de origen', tipo: 'texto' },
-      { campo: 'calificacion_promedio', titulo: 'Calificación promedio', tipo: 'decimal' },
-      { campo: 'seguridad_promedio', titulo: 'Seguridad percibida', tipo: 'decimal' },
-      { campo: 'n_evaluaciones', titulo: 'Evaluaciones', tipo: 'numero' },
+      { campo: 'origen', titulo: 'Municipio de origen', tipo: 'texto' },
+      { campo: 'calificacion_promedio', titulo: 'Promedio de calificación', tipo: 'decimal' },
+      { campo: 'seguridad_promedio', titulo: 'Promedio de seguridad percibida', tipo: 'decimal' },
+      { campo: 'n_evaluaciones', titulo: 'Nº de evaluaciones', tipo: 'numero' },
     ],
-    totales: [{ campo: 'n_evaluaciones', fn: 'sum' }],
+    // TOTAL GENERAL: promedios ponderados por el numero de evaluaciones y suma de evaluaciones
+    totales: [
+      { campo: 'calificacion_promedio', expr: 'round(sum(calificacion_promedio * n_evaluaciones) / NULLIF(sum(n_evaluaciones), 0), 2)' },
+      { campo: 'seguridad_promedio', expr: 'round(sum(seguridad_promedio * n_evaluaciones) / NULLIF(sum(n_evaluaciones), 0), 2)' },
+      { campo: 'n_evaluaciones', fn: 'sum' },
+    ],
+    nota: 'Los promedios del total general están ponderados por el número de evaluaciones de cada ruta.',
     orden: 'ranking',
   },
   {
@@ -126,22 +145,25 @@ export const REPORTES = [
       { nombre: 'idioma', etiqueta: 'Idioma', tipo: 'texto' },
       { nombre: 'especialidad', etiqueta: 'Especialidad', tipo: 'texto' },
     ],
+    // La base no guarda el nombre del guia: se identifica por su RTN y su licencia.
     columnas: [
-      { campo: 'nrtn', titulo: 'RTN', tipo: 'texto' },
-      { campo: 'licencia', titulo: 'Licencia', tipo: 'texto' },
-      { campo: 'zona', titulo: 'Zona', tipo: 'texto' },
+      { campo: 'ranking', titulo: 'Posición', tipo: 'numero' },
+      { campo: 'guia', titulo: 'Guía (RTN / licencia)', tipo: 'texto' },
       { campo: 'acreditacion', titulo: 'Acreditación', tipo: 'texto' },
       { campo: 'anios_trayectoria', titulo: 'Años de trayectoria', tipo: 'numero' },
       { campo: 'tarifa_hora', titulo: 'Tarifa por hora', tipo: 'moneda' },
-      { campo: 'idiomas', titulo: 'Idiomas', tipo: 'texto' },
-      { campo: 'rutas_dirigidas', titulo: 'Rutas dirigidas', tipo: 'numero' },
-      { campo: 'experiencias', titulo: 'Experiencias', tipo: 'numero' },
+      { campo: 'rutas_dirigidas', titulo: 'Rutas dirigidas (nº)', tipo: 'numero' },
+      { campo: 'experiencias', titulo: 'Experiencias (nº)', tipo: 'numero' },
       { campo: 'calificacion_promedio', titulo: 'Calificación promedio', tipo: 'decimal' },
       { campo: 'puntaje_reputacion', titulo: 'Puntaje de reputación', tipo: 'decimal' },
     ],
-    totales: [{ campo: 'rutas_dirigidas', fn: 'sum' }, { campo: 'puntaje_reputacion', fn: 'avg' }],
-    orden: 'puntaje_reputacion',
-    ordenDesc: true,
+    totales: [
+      { campo: 'tarifa_hora', expr: 'round(avg(tarifa_hora), 2)' }, { campo: 'rutas_dirigidas', fn: 'sum' },
+      { campo: 'experiencias', fn: 'sum' }, { campo: 'calificacion_promedio', expr: 'round(avg(calificacion_promedio), 2)' },
+      { campo: 'puntaje_reputacion', expr: 'round(avg(puntaje_reputacion), 2)' },
+    ],
+    nota: 'Puntaje de reputación: 60 % calificación + 20 % trayectoria (tope 20 años) + 20 % rutas dirigidas (tope 10), sobre 5.',
+    orden: 'ranking',
   },
   {
     codigo: 'rep-06',

@@ -253,17 +253,30 @@ LANGUAGE sql STABLE AS $$
      ORDER BY 1, 3;
 $$;
 
--- REP-02: estado de conservacion de hitos. Parametros: estado operativo, estado federal.
+-- REP-02: estado de conservacion de hitos. Parametros: estado operativo, estado federal, categoria.
+-- Agrega el municipio y el nivel de conservacion (columna derivada):
+--   Critico = cerrado permanentemente; Deficiente = clausurado temporalmente;
+--   Regular = en restauracion, o disponible con al menos una incidencia activa; Excelente = disponible sin incidencias.
+-- (Autor: Salome Alburjas)
+DROP FUNCTION IF EXISTS rep_conservacion_hitos(VARCHAR, INTEGER);
 CREATE OR REPLACE FUNCTION rep_conservacion_hitos(p_estado_operativo VARCHAR DEFAULT NULL,
-                                                  p_id_estado INTEGER DEFAULT NULL)
-RETURNS TABLE (id_hito INTEGER, hito VARCHAR, estado VARCHAR, categorias TEXT, estado_operativo VARCHAR,
-               incidencias_activas BIGINT, dias_en_estado INTEGER)
+                                                  p_id_estado INTEGER DEFAULT NULL,
+                                                  p_id_cat INTEGER DEFAULT NULL)
+RETURNS TABLE (id_hito INTEGER, hito VARCHAR, estado VARCHAR, municipio VARCHAR, categorias TEXT,
+               estado_operativo VARCHAR, incidencias_activas BIGINT, dias_en_estado INTEGER,
+               nivel_conservacion TEXT)
 LANGUAGE sql STABLE AS $$
-    SELECT f.id_hito, f.nombre, f.nombre_estado, f.categorias, f.estado_operativo, f.incidencias_activas,
-           (CURRENT_DATE - f.fecha_estado_operativo)
+    SELECT f.id_hito, f.nombre, f.nombre_estado, f.nombre_municipio, f.categorias, f.estado_operativo,
+           f.incidencias_activas, (CURRENT_DATE - f.fecha_estado_operativo),
+           CASE WHEN f.estado_operativo = 'cerrado permanentemente' THEN 'Crítico'
+                WHEN f.estado_operativo = 'clausurado temporalmente' THEN 'Deficiente'
+                WHEN f.estado_operativo = 'en restauración' OR f.incidencias_activas > 0 THEN 'Regular'
+                ELSE 'Excelente' END
       FROM v_hito_ficha f
      WHERE (p_estado_operativo IS NULL OR f.estado_operativo = p_estado_operativo)
        AND (p_id_estado IS NULL OR f.id_estado = p_id_estado)
+       AND (p_id_cat IS NULL OR EXISTS (SELECT 1 FROM clasifica_hito ch
+                                         WHERE ch.id_hito = f.id_hito AND ch.id_cat = p_id_cat))
      ORDER BY (f.estado_operativo = 'disponible'), (CURRENT_DATE - f.fecha_estado_operativo) DESC, f.nombre;
 $$;
 
@@ -294,11 +307,15 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
      ORDER BY (i.nivel = 'crítico') DESC, i.fecha_hora_deteccion DESC;
 $$;
 
--- REP-04: ranking de rutas por calidad y seguridad. Parametros: categoria, estado, minimo de evaluaciones.
+-- REP-04: ranking de rutas por calidad y seguridad. Parametros: categoria, estado, minimo de evaluaciones,
+-- municipio de origen (texto, sin acentos ni mayusculas). "origen" = 'Estado (Municipio)'.
+-- (Autor: Salome Alburjas)
+DROP FUNCTION IF EXISTS rep_ranking_rutas(INTEGER, INTEGER, INTEGER);
 CREATE OR REPLACE FUNCTION rep_ranking_rutas(p_id_cat INTEGER DEFAULT NULL, p_id_estado INTEGER DEFAULT NULL,
-                                             p_min_evaluaciones INTEGER DEFAULT 1)
+                                             p_min_evaluaciones INTEGER DEFAULT 1,
+                                             p_municipio VARCHAR DEFAULT NULL)
 RETURNS TABLE (ranking BIGINT, id_ruta INTEGER, ruta VARCHAR, estado_origen VARCHAR, municipio_origen VARCHAR,
-               calificacion_promedio NUMERIC, seguridad_promedio NUMERIC, n_evaluaciones BIGINT)
+               origen TEXT, calificacion_promedio NUMERIC, seguridad_promedio NUMERIC, n_evaluaciones BIGINT)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
     WITH ev AS (
         SELECT rr.id_ruta, count(*) AS n, round(avg(e.calificacion), 2) AS cal, round(avg(e.indice_seguridad), 2) AS seg
@@ -307,43 +324,55 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
          GROUP BY rr.id_ruta
     )
     SELECT rank() OVER (ORDER BY ev.cal DESC, ev.seg DESC), r.id_ruta, r.nombre_ruta, es.nombre_estado,
-           r.nombre_municipio_origen, ev.cal, ev.seg, ev.n
+           r.nombre_municipio_origen, es.nombre_estado || ' (' || r.nombre_municipio_origen || ')',
+           ev.cal, ev.seg, ev.n
       FROM ruta r
       JOIN ev ON ev.id_ruta = r.id_ruta
       JOIN estado es ON es.id_estado = r.id_estado_origen
      WHERE ev.n >= p_min_evaluaciones
        AND (p_id_estado IS NULL OR r.id_estado_origen = p_id_estado)
+       AND (p_municipio IS NULL OR f_norm(r.nombre_municipio_origen) LIKE '%' || f_norm(p_municipio) || '%')
        AND (p_id_cat IS NULL OR EXISTS (SELECT 1 FROM clasifica_ruta cr WHERE cr.id_ruta = r.id_ruta AND cr.id_cat = p_id_cat))
      ORDER BY 1, 3;
 $$;
 
 -- REP-05 / VA-06: desempeno y reputacion de guias. Parametros: zona, idioma, especialidad.
 -- puntaje = 60 % calificacion + 20 % trayectoria (tope 20 anios) + 20 % rutas dirigidas (tope 10), sobre 5.
+-- Agrega la posicion (ranking por puntaje) y "guia" (RTN y licencia: la base no guarda el nombre del guia).
+-- (Autor: Salome Alburjas)
+DROP FUNCTION IF EXISTS rep_desempeno_guias(VARCHAR, VARCHAR, VARCHAR);
 CREATE OR REPLACE FUNCTION rep_desempeno_guias(p_zona VARCHAR DEFAULT NULL, p_idioma VARCHAR DEFAULT NULL,
                                                p_especialidad VARCHAR DEFAULT NULL)
-RETURNS TABLE (id_usuario INTEGER, nrtn VARCHAR, licencia VARCHAR, zona VARCHAR, acreditacion VARCHAR,
-               anios_trayectoria SMALLINT, tarifa_hora NUMERIC, idiomas TEXT, especialidades TEXT,
-               rutas_dirigidas BIGINT, experiencias BIGINT, calificacion_promedio NUMERIC, puntaje_reputacion NUMERIC)
+RETURNS TABLE (ranking BIGINT, id_usuario INTEGER, guia TEXT, nrtn VARCHAR, licencia VARCHAR, zona VARCHAR,
+               acreditacion VARCHAR, anios_trayectoria SMALLINT, tarifa_hora NUMERIC, idiomas TEXT,
+               especialidades TEXT, rutas_dirigidas BIGINT, experiencias BIGINT, calificacion_promedio NUMERIC,
+               puntaje_reputacion NUMERIC)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
-    SELECT g.id_usuario, g.nrtn, g.licencia, g.zona, g.acreditacion, g.anios_trayectoria, g.tarifa_hora,
-           COALESCE((SELECT string_agg(gi.idioma, ', ' ORDER BY gi.idioma) FROM guia_idioma gi WHERE gi.id_usuario = g.id_usuario), ''),
-           COALESCE((SELECT string_agg(ge.especialidad, ', ' ORDER BY ge.especialidad) FROM guia_especialidad ge WHERE ge.id_usuario = g.id_usuario), ''),
-           s.rutas, (SELECT count(*) FROM experiencia x WHERE x.id_guia = g.id_usuario), s.cal,
-           ROUND(0.6 * COALESCE(s.cal, 0)
-               + 0.2 * LEAST(COALESCE(g.anios_trayectoria, 0), 20) / 20.0 * 5
-               + 0.2 * LEAST(s.rutas, 10) / 10.0 * 5, 2)
-      FROM guia g
-     CROSS JOIN LATERAL (
-            SELECT (SELECT count(*) FROM ruta_fija rf WHERE rf.id_guia = g.id_usuario) AS rutas,
-                   (SELECT round(avg(e.calificacion), 2)
-                      FROM evaluacion_exp e
-                      JOIN recorrido_realizado rr ON rr.id_recorrido = e.id_recorrido
-                      JOIN ruta_fija rf ON rf.id_ruta = rr.id_ruta
-                     WHERE rf.id_guia = g.id_usuario) AS cal) s
-     WHERE (p_zona IS NULL OR g.zona ILIKE '%' || p_zona || '%')
-       AND (p_idioma IS NULL OR EXISTS (SELECT 1 FROM guia_idioma gi WHERE gi.id_usuario = g.id_usuario AND gi.idioma ILIKE p_idioma))
-       AND (p_especialidad IS NULL OR EXISTS (SELECT 1 FROM guia_especialidad ge WHERE ge.id_usuario = g.id_usuario AND ge.especialidad ILIKE '%' || p_especialidad || '%'))
-     ORDER BY 13 DESC, g.nrtn;
+    WITH base AS (
+        SELECT g.id_usuario, g.nrtn, g.licencia, g.zona, g.acreditacion, g.anios_trayectoria, g.tarifa_hora,
+               COALESCE((SELECT string_agg(gi.idioma, ', ' ORDER BY gi.idioma) FROM guia_idioma gi WHERE gi.id_usuario = g.id_usuario), '') AS idiomas,
+               COALESCE((SELECT string_agg(ge.especialidad, ', ' ORDER BY ge.especialidad) FROM guia_especialidad ge WHERE ge.id_usuario = g.id_usuario), '') AS especialidades,
+               s.rutas, (SELECT count(*) FROM experiencia x WHERE x.id_guia = g.id_usuario) AS exps, s.cal,
+               ROUND(0.6 * COALESCE(s.cal, 0)
+                   + 0.2 * LEAST(COALESCE(g.anios_trayectoria, 0), 20) / 20.0 * 5
+                   + 0.2 * LEAST(s.rutas, 10) / 10.0 * 5, 2) AS puntaje
+          FROM guia g
+         CROSS JOIN LATERAL (
+                SELECT (SELECT count(*) FROM ruta_fija rf WHERE rf.id_guia = g.id_usuario) AS rutas,
+                       (SELECT round(avg(e.calificacion), 2)
+                          FROM evaluacion_exp e
+                          JOIN recorrido_realizado rr ON rr.id_recorrido = e.id_recorrido
+                          JOIN ruta_fija rf ON rf.id_ruta = rr.id_ruta
+                         WHERE rf.id_guia = g.id_usuario) AS cal) s
+         WHERE (p_zona IS NULL OR g.zona ILIKE '%' || p_zona || '%')
+           AND (p_idioma IS NULL OR EXISTS (SELECT 1 FROM guia_idioma gi WHERE gi.id_usuario = g.id_usuario AND gi.idioma ILIKE p_idioma))
+           AND (p_especialidad IS NULL OR EXISTS (SELECT 1 FROM guia_especialidad ge WHERE ge.id_usuario = g.id_usuario AND ge.especialidad ILIKE '%' || p_especialidad || '%'))
+    )
+    SELECT rank() OVER (ORDER BY b.puntaje DESC), b.id_usuario, b.nrtn || ' / ' || b.licencia, b.nrtn, b.licencia,
+           b.zona, b.acreditacion, b.anios_trayectoria, b.tarifa_hora, b.idiomas, b.especialidades,
+           b.rutas, b.exps, b.cal, b.puntaje
+      FROM base b
+     ORDER BY b.puntaje DESC, b.nrtn;
 $$;
 
 -- REP-06: ventas de credenciales e ingresos. Parametros: fechas, comercio validador, hito/servicio.
@@ -427,8 +456,8 @@ REVOKE ALL ON FUNCTION distancia_m(NUMERIC, NUMERIC, NUMERIC, NUMERIC),
     hito_rutas(INTEGER), paradas_en_ruta(INTEGER), rutas_afectadas_por_via(INTEGER),
     recomendar_rutas(INTEGER, BOOLEAN, INTEGER, TIME), verificar_credencial(VARCHAR),
     experiencias_vigentes(INTEGER), rep_afluencia_hito(DATE, DATE, INTEGER, INTEGER),
-    rep_conservacion_hitos(VARCHAR, INTEGER), rep_incidencias(VARCHAR, VARCHAR, DATE, DATE),
-    rep_ranking_rutas(INTEGER, INTEGER, INTEGER), rep_desempeno_guias(VARCHAR, VARCHAR, VARCHAR),
+    rep_conservacion_hitos(VARCHAR, INTEGER, INTEGER), rep_incidencias(VARCHAR, VARCHAR, DATE, DATE),
+    rep_ranking_rutas(INTEGER, INTEGER, INTEGER, VARCHAR), rep_desempeno_guias(VARCHAR, VARCHAR, VARCHAR),
     rep_ventas_credenciales(DATE, DATE, INTEGER, VARCHAR),
     rep_accesibilidad_transporte(VARCHAR, VARCHAR, VARCHAR), rep_cobertura_ra(INTEGER, INTEGER)
     FROM PUBLIC;
@@ -446,9 +475,9 @@ GRANT EXECUTE ON FUNCTION verificar_credencial(VARCHAR) TO rol_admin, rol_funcio
 
 -- Reportes segun el rol interesado (Entrega 1, 1.5)
 GRANT EXECUTE ON FUNCTION rep_afluencia_hito(DATE, DATE, INTEGER, INTEGER),
-    rep_conservacion_hitos(VARCHAR, INTEGER), rep_incidencias(VARCHAR, VARCHAR, DATE, DATE),
+    rep_conservacion_hitos(VARCHAR, INTEGER, INTEGER), rep_incidencias(VARCHAR, VARCHAR, DATE, DATE),
     rep_accesibilidad_transporte(VARCHAR, VARCHAR, VARCHAR) TO rol_admin, rol_funcionario;
-GRANT EXECUTE ON FUNCTION rep_ranking_rutas(INTEGER, INTEGER, INTEGER)
+GRANT EXECUTE ON FUNCTION rep_ranking_rutas(INTEGER, INTEGER, INTEGER, VARCHAR)
     TO rol_admin, rol_funcionario, rol_visitante;
 GRANT EXECUTE ON FUNCTION rep_desempeno_guias(VARCHAR, VARCHAR, VARCHAR)
     TO rol_admin, rol_funcionario, rol_comercio;

@@ -91,7 +91,7 @@ export interface RespuestaTabla {
             <tr>
               @for (c of columnas(); track c.campo; let i = $index) {
                 <td [class]="clase(c, null)">
-                  @if (i === 0) { <strong>Totales</strong> }
+                  @if (i === 0) { <strong>{{ etiquetaTotales() }}</strong> }
                   @else if (totales()![c.campo] !== undefined && totales()![c.campo] !== null) { <strong>{{ formato(totales()![c.campo], c.tipo) }}</strong> }
                 </td>
               }
@@ -142,6 +142,9 @@ export interface RespuestaTabla {
     .e-en-restauracion, .e-en-mantenimiento, .e-parcial, .e-medio, .e-preliminar { background: #fdecc4; color: #7a4a00; }
     .e-clausurado-temporalmente, .e-fuera-de-servicio, .e-critico, .e-ninguna, .e-cerrado-permanentemente { background: #fbd5d5; color: #7f1d1d; }
     .e-bajo, .e-emitido, .e-canjeado { background: #dbeafe; color: #1e3a8a; }
+    .e-excelente { background: #d7f3df; color: #14532d; }
+    .e-regular { background: #fdecc4; color: #7a4a00; }
+    .e-deficiente { background: #fbd5d5; color: #7f1d1d; }
     .e-cancelado, .e-vencido { background: #e5e7eb; color: #374151; }
   `,
 })
@@ -155,6 +158,7 @@ export class TablaPaginada {
   ordenInicial = input<string | undefined>(undefined);
   direccionInicial = input<'asc' | 'desc'>('asc');
   pieTotales = input(true);
+  etiquetaTotales = input('Totales'); // texto de la primera celda de la fila de totales
   clicables = input(false); // true: las filas se ven clicables (para abrir un detalle)
   acciones = input<AccionTabla[]>([]);
   version = input(0); // cambiar este numero hace que la tabla vuelva a cargar (despues de crear, editar o eliminar)

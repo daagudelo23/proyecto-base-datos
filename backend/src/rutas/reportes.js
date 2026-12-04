@@ -35,8 +35,8 @@ function leerParametros(rep, consulta) {
 // GET /api/reportes  -> reportes disponibles para el perfil, con sus parametros y columnas
 rutasReportes.get('/', (req, res) => {
   res.json(REPORTES.filter((r) => r.perfiles.includes(req.usuario.perfil))
-    .map(({ codigo, titulo, descripcion, params, columnas, totales, orden, ordenDesc }) =>
-      ({ codigo, titulo, descripcion, params, columnas, totales, orden, ordenDesc: !!ordenDesc })));
+    .map(({ codigo, titulo, descripcion, params, columnas, totales, orden, ordenDesc, nota }) =>
+      ({ codigo, titulo, descripcion, params, columnas, totales, orden, ordenDesc: !!ordenDesc, nota })));
 });
 
 // GET /api/reportes/rep-01?desde=2026-10-01&page=1&size=10&sort=ranking&dir=asc[&export=1]
@@ -62,7 +62,7 @@ rutasReportes.get('/:codigo', async (req, res, next) => {
           LIMIT ${size} OFFSET ${(page - 1) * size}`, valores)).rows;
       let totales = {};
       if (rep.totales.length) {
-        const agregados = rep.totales.map((t) => `${t.fn}(${t.campo}) AS ${t.campo}`).join(', ');
+        const agregados = rep.totales.map((t) => `${t.expr ?? `${t.fn}(${t.campo})`} AS ${t.campo}`).join(', ');
         totales = (await c.query(`SELECT ${agregados} FROM ${llamada}`, valores)).rows[0];
       }
       return { total, totales, rows: filas };

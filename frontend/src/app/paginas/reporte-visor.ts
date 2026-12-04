@@ -1,5 +1,7 @@
 // Visor generico de reportes: arma el formulario de parametros, la cabecera, la tabla y los botones
 // [PDF] y [Excel] a partir de la definicion que entrega la API (backend/src/reportes.definiciones.js).
+// Todo reporte lleva cabecera (REP-0X: titulo, fecha de emision, filtros aplicados) y pie (numero de pagina,
+// nota de calculo y botones [PDF] [Excel]).  Ajustes de cabecera, pie y TOTAL GENERAL: Salome Alburjas.
 import { Component, computed, inject, signal } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -10,7 +12,7 @@ import { formatear, textoError } from '../core/mensajes';
 interface Param { nombre: string; etiqueta: string; tipo: string; opciones?: string[]; porDefecto?: string | number }
 interface DefReporte {
   codigo: string; titulo: string; descripcion: string; params: Param[]; columnas: Columna[];
-  totales: { campo: string; fn: string }[]; orden: string; ordenDesc: boolean;
+  totales: { campo: string; fn?: string; expr?: string; unidad?: string }[]; orden: string; ordenDesc: boolean; nota?: string;
 }
 
 @Component({
@@ -21,7 +23,7 @@ interface DefReporte {
     @if (error()) { <p class="error">{{ error() }}</p> }
     @if (rep(); as r) {
       <div class="encabezado">
-        <h1>{{ r.titulo }}</h1>
+        <h1>{{ r.codigo.toUpperCase() }}: {{ r.titulo }}</h1>
         <p class="suave">Fecha de emisión: {{ emision() }}</p>
         <p class="suave">Filtros aplicados: {{ textoFiltros() }}</p>
       </div>
@@ -57,17 +59,21 @@ interface DefReporte {
         <button type="submit">Generar</button>
       </form>
 
+      <div class="no-imprimir">
+        <app-tabla-paginada [url]="'/api/reportes/' + r.codigo" [columnas]="r.columnas" [filtros]="aplicados()"
+          [ordenInicial]="r.orden" [direccionInicial]="r.ordenDesc ? 'desc' : 'asc'" [buscable]="false"
+          [etiquetaTotales]="etiquetaTotal()" (cargado)="alCargar($event)" />
+      </div>
+
+      @if (r.nota) { <p class="suave nota">{{ r.nota }}</p> }
+
+      <!-- Pie: el numero de pagina esta en el paginado de la tabla (en el PDF sale en cada hoja) y aqui los botones -->
       <div class="acciones no-imprimir">
         <button type="button" class="secundario" (click)="imprimir()" [disabled]="trabajando()">PDF</button>
         <button type="button" class="secundario" (click)="excel()" [disabled]="trabajando()">Excel</button>
         <span class="suave">{{ trabajando() ? 'Preparando...' : '' }}</span>
       </div>
 
-      <div class="no-imprimir">
-        <app-tabla-paginada [url]="'/api/reportes/' + r.codigo" [columnas]="r.columnas" [filtros]="aplicados()"
-          [ordenInicial]="r.orden" [direccionInicial]="r.ordenDesc ? 'desc' : 'asc'" [buscable]="false"
-          (cargado)="alCargar($event)" />
-      </div>
 
       <!-- Version completa para imprimir o guardar como PDF (todas las filas) -->
       @if (todas(); as t) {
@@ -80,10 +86,11 @@ interface DefReporte {
           </tbody>
           @if (r.totales.length) {
             <tfoot><tr>@for (c of r.columnas; track c.campo; let i = $index) {
-              <td><strong>@if (i === 0) { Totales } @else if (t.totales && t.totales[c.campo] != null) { {{ f(t.totales[c.campo], c.tipo) }} }</strong></td>
+              <td><strong>@if (i === 0) { {{ etiquetaTotal() }} } @else if (t.totales && t.totales[c.campo] != null) { {{ f(t.totales[c.campo], c.tipo) }} }</strong></td>
             }</tr></tfoot>
           }
         </table>
+        @if (r.nota) { <p class="solo-imprimir nota">{{ r.nota }}</p> }
       }
     }
   `,
@@ -91,8 +98,10 @@ interface DefReporte {
     .encabezado h1 { margin-bottom: .1rem; }
     .encabezado p { margin: .1rem 0; }
     .acciones { display: flex; gap: .6rem; align-items: center; margin: .25rem 0 .75rem; }
+    .nota { font-size: .85rem; margin: .5rem 0; }
     .solo-imprimir { display: none; }
-    @media print { .solo-imprimir { display: table; } }
+    @media print { .solo-imprimir { display: table; } p.solo-imprimir { display: block; } }
+    @page { @bottom-center { content: 'Página ' counter(page) ' de ' counter(pages); } }
   `,
 })
 export class ReporteVisor {
@@ -113,6 +122,14 @@ export class ReporteVisor {
   textoFiltros = computed(() => {
     const filtros = (this.ultima()?.['filtros'] as { etiqueta: string; valor: unknown }[] | undefined) ?? [];
     return filtros.length ? filtros.map((x) => `${x.etiqueta}: ${this.nombreFiltro(x.etiqueta, x.valor)}`).join(' · ') : 'ninguno';
+  });
+
+  // Texto de la fila de totales: "TOTAL GENERAL" y, si el reporte cuenta filas, su cantidad (ej. "TOTAL GENERAL · 38 hitos")
+  etiquetaTotal = computed(() => {
+    const r = this.rep();
+    const t = r?.totales.find((x) => x.campo === r.columnas[0]?.campo);
+    const valor = t ? this.ultima()?.totales?.[t.campo] : undefined;
+    return valor !== undefined && valor !== null ? `TOTAL GENERAL · ${valor} ${t?.unidad ?? ''}`.trim() : 'TOTAL GENERAL';
   });
 
   constructor() {
@@ -172,6 +189,9 @@ export class ReporteVisor {
         const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
         const lineas = [r.columnas.map((c) => esc(c.titulo)).join(';')];
         for (const fila of t.rows) lineas.push(r.columnas.map((c) => esc(fila[c.campo])).join(';'));
+        if (r.totales.length && t.totales) {
+          lineas.push(r.columnas.map((c, i) => esc(i === 0 ? this.etiquetaTotal() : (c.campo === r.columnas[0].campo ? '' : t.totales?.[c.campo] ?? ''))).join(';'));
+        }
         const blob = new Blob(['﻿' + lineas.join('\r\n')], { type: 'text/csv;charset=utf-8' });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
